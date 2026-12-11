@@ -117,6 +117,11 @@ function LoadedSignal({ onLoaded }: { onLoaded: () => void }) {
   return null;
 }
 
+function useCoarsePointer() {
+  const [coarse] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
+  return coarse;
+}
+
 function useInView(ref: React.RefObject<HTMLElement | null>) {
   const [inView, setInView] = useState(true);
   useEffect(() => {
@@ -139,6 +144,7 @@ export function VehicleCanvas({ vehicle, poster, reducedMotion }: { vehicle: Veh
   const { progress } = useProgress();
   const inView = useInView(wrapper);
   const onLoaded = useCallback(() => setLoaded(true), []);
+  const coarse = useCoarsePointer();
 
   // Un tour de présentation lent, puis la voiture s'immobilise pour que les points restent faciles à toucher.
   useEffect(() => {
@@ -160,7 +166,7 @@ export function VehicleCanvas({ vehicle, poster, reducedMotion }: { vehicle: Veh
   };
 
   return (
-    <div ref={wrapper} data-testid="viewer-3d" data-spinning={spinning} className="relative isolate h-full w-full">
+    <div ref={wrapper} data-testid="viewer-3d" data-spinning={spinning} className="viewer-touch relative isolate h-full w-full">
       <Canvas
         frameloop={inView ? "always" : "never"}
         dpr={[1, 1.5]}
@@ -197,9 +203,11 @@ export function VehicleCanvas({ vehicle, poster, reducedMotion }: { vehicle: Veh
           ref={controls}
           makeDefault
           enablePan={false}
+          enableZoom={false}
           minDistance={0.3}
           maxDistance={16}
           maxPolarAngle={Math.PI / 2.05}
+          minPolarAngle={coarse ? Math.PI / 2.6 : 0}
           target={[0, 0.6, 0]}
           onStart={() => {
             setSpinning(false);

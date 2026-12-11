@@ -5,6 +5,6 @@ test("garde uniquement les chiffres du numéro", () => {
 });
 
 test("encode accents et caractères spéciaux", () => {
-  const url = buildWhatsAppUrl("33612345678", "Mercedes-Maybach Classe S, samedi 20h & retour");
-  expect(url).toBe("https://wa.me/33612345678?text=Mercedes-Maybach%20Classe%20S%2C%20samedi%2020h%20%26%20retour");
+  const url = buildWhatsAppUrl("33612345678", "Réservation Mercedes-Maybach Classe S, samedi 20h & retour");
+  expect(url).toBe("https://wa.me/33612345678?text=R%C3%A9servation%20Mercedes-Maybach%20Classe%20S%2C%20samedi%2020h%20%26%20retour");
 });

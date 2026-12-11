@@ -33,3 +33,10 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* OrbitControls pose touch-action: none sur la zone 3D : on rend le défilement vertical au navigateur,
+   le doigt fait tourner la voiture seulement de gauche à droite. */
+.viewer-touch,
+.viewer-touch * {
+  touch-action: pan-y !important;
+}

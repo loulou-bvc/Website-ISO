@@ -6,6 +6,7 @@ import type { Vehicle } from "@/lib/vehicles/types";
 import { useDeviceCapabilities } from "@/lib/device/use-device-capabilities";
 import { shouldUse3D } from "@/lib/device/should-use-3d";
 import { ImageFallback } from "./ImageFallback";
+import { ViewerErrorBoundary } from "./ViewerErrorBoundary";
 
 function Poster({ vehicle }: { vehicle: Vehicle }) {
   return (
@@ -30,7 +31,9 @@ export function VehicleViewer({ vehicle }: { vehicle: Vehicle }) {
       <div className="relative h-full w-full">
         <div className="absolute inset-0">{poster}</div>
         <div className="absolute inset-0">
-          <VehicleCanvas vehicle={vehicle} poster={poster} reducedMotion={caps.reducedMotion} />
+          <ViewerErrorBoundary fallback={<ImageFallback vehicle={vehicle} />}>
+            <VehicleCanvas vehicle={vehicle} poster={poster} reducedMotion={caps.reducedMotion} />
+          </ViewerErrorBoundary>
         </div>
       </div>
     );

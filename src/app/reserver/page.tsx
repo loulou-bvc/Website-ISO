@@ -10,7 +10,7 @@ async function Waiting({ searchParams }: { searchParams: PageProps<"/reserver">[
   return (
     <>
       {label ? <p className="mt-6 text-mist">Véhicule choisi : <span className="text-ivory">{label}</span></p> : null}
-      <WhatsAppButton text={label ? `Bonjour, je souhaite réserver le/la ${label}.` : undefined} />
+      <WhatsAppButton text={label ? `Bonjour, je souhaite réserver : ${label}.` : undefined} />
     </>
   );
 }
