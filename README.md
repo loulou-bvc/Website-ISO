@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NOCTIS : démo de site de location premium
 
-## Getting Started
+Démo d'application de location de véhicules de prestige (vans VIP avec chauffeur, voitures d'exception), construite pour être présentée à un loueur. Marque, photos et modèle 3D sont **provisoires**.
 
-First, run the development server:
+Lot 1 livré : accueil immersif, catalogue filtrable, pages produit avec visualiseur 3D, repli image, barre de réservation et contact WhatsApp. Les lots suivants (réservation, paiement, admin, assistant IA, suivi du chauffeur) sont décrits dans le cahier des charges et `docs/superpowers/plans/`.
+
+## Lancer en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # laisser Supabase vide pour utiliser la flotte locale
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Commande | Rôle |
+| --- | --- |
+| `npm test` | Tests unitaires (Vitest) |
+| `npm run e2e` | Tests de bout en bout (Playwright, mobile et ordinateur ; construit puis lance le site) |
+| `npm run seed:gen` | Régénère `supabase/seed.sql` depuis `src/data/fleet.ts` |
+| `node scripts/gen-placeholders.mjs` | Régénère les visuels provisoires |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variables d'environnement
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Rôle |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Base Supabase. Si l'une manque, le site lit la flotte locale `src/data/fleet.ts`. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Numéro WhatsApp du loueur, format international (ex. `33612345678`). |
 
-## Learn More
+## Base Supabase
 
-To learn more about Next.js, take a look at the following resources:
+1. Créer un projet sur supabase.com.
+2. Dans l'éditeur SQL, exécuter `supabase/migrations/0001_vehicles.sql`, puis `supabase/seed.sql`.
+3. Renseigner l'URL et la clé `anon` du projet dans les variables ci-dessus.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+La flotte n'a qu'une source : `src/data/fleet.ts`. Après une modification, lancer `npm run seed:gen` (un test vérifie que le seed est à jour).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Déploiement Vercel
 
-## Deploy on Vercel
+Importer le dépôt sur vercel.com, ajouter les trois variables, déployer. Puis vérifier contre l'adresse obtenue :
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+PLAYWRIGHT_BASE_URL=https://<adresse>.vercel.app npm run e2e
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Remplacer les éléments provisoires
+
+| Élément | Où |
+| --- | --- |
+| Nom de marque et accroche | `src/lib/brand.ts` |
+| Photos (4 par véhicule) | `public/vehicles/<slug>/1.webp` à `4.webp` (profil, trois-quarts, intérieur, détail) |
+| Modèles 3D | `public/models/<slug>.glb` (Draco, moins de 8 Mo), puis `modelUrl` et `hotspots` dans `src/data/fleet.ts` ; licence dans `public/models/LICENSES.md` |
+| Vidéo d'accueil | `public/hero/hero.mp4`, puis `HERO_VIDEO` dans `src/components/home/Hero.tsx` |
+| Véhicules, prix, caractéristiques | `src/data/fleet.ts` |
+
+Les points d'intérêt 3D sont exprimés dans le repère du modèle normalisé : centré, sol à y = 0, longueur selon z (avant vers -z), environ 4,5 m.
