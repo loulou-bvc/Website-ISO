@@ -1,4 +1,5 @@
 import { Hero } from "@/components/home/Hero";
+import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { FleetGrid } from "@/components/fleet/FleetGrid";
 import { getFleet } from "@/lib/vehicles/queries";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -27,6 +28,7 @@ export default async function Home() {
           </a>
         </div>
       </section>
+      <WhatsAppButton />
     </>
   );
 }

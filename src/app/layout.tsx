@@ -7,7 +7,6 @@ import "@fontsource/inter/500.css";
 import "./globals.css";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { Header } from "@/components/site/Header";
-import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { SmoothScroll } from "@/components/site/SmoothScroll";
 
 export const metadata: Metadata = {
@@ -24,7 +23,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SmoothScroll />
         <Header />
         <main className="flex-1">{children}</main>
-        <WhatsAppButton />
       </body>
     </html>
   );

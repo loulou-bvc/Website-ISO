@@ -5,6 +5,7 @@ import { FleetFilter } from "@/components/fleet/FleetFilter";
 import { getFleet } from "@/lib/vehicles/queries";
 import { filterVehiclesByMode } from "@/lib/vehicles/format";
 import { BRAND_NAME } from "@/lib/brand";
+import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 
 export const metadata: Metadata = { title: `La flotte | ${BRAND_NAME}` };
 
@@ -30,6 +31,7 @@ export default function FleetPage({ searchParams }: PageProps<"/flotte">) {
       <Suspense fallback={<div className="h-96" />}>
         <FilteredFleet searchParams={searchParams} />
       </Suspense>
+      <WhatsAppButton />
     </section>
   );
 }
