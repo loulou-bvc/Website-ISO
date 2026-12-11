@@ -71,3 +71,14 @@ test("document invalide : aucune réservation créée", async () => {
     expect((await sql`select count(*)::int as n from bookings`)[0].n).toBe(0);
   });
 });
+
+test("prestataire de paiement indisponible : réservation annulée, créneau libéré, message clair", async () => {
+  await withTestDb(async (sql) => {
+    const broken = { name: "stripe" as const, startDeposit: async () => { throw new Error("expires_at must be at least 30 minutes"); } };
+    const res = await processBookingRequest({ ...deps(sql), provider: broken }, viano);
+    expect(res).toEqual({ error: "Paiement indisponible pour le moment. Réessayez ou écrivez-nous sur WhatsApp." });
+    const [{ status }] = await sql`select status from bookings`;
+    expect(status).toBe("annulee");
+    expect("redirectTo" in (await processBookingRequest(deps(sql), viano))).toBe(true);
+  });
+});

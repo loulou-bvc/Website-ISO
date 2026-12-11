@@ -2,6 +2,7 @@ import type { Sql } from "postgres";
 import { findBookingByReference } from "@/lib/booking/repository";
 import { verifyAccessToken } from "@/lib/booking/token";
 import type { ConfirmResult } from "./types";
+import { getStripe } from "./stripe";
 
 /**
  * Enregistre l'acompte et confirme la réservation, une seule fois (idempotent).
@@ -27,7 +28,11 @@ export async function markDepositPaid(sql: Sql, bookingId: string, provider: "de
 
 /** Paiement simulé : vérifie le lien privé puis confirme. Aucun débit réel. */
 export async function payDemoDeposit(sql: Sql, reference: string, token: string): Promise<ConfirmResult | "jeton_invalide"> {
+  // Dès que Stripe est configuré, seul un vrai paiement (webhook signé) peut confirmer une réservation.
+  if (!isDemoPaymentEnabled()) return "jeton_invalide";
   const booking = await findBookingByReference(sql, reference);
   if (!booking || !verifyAccessToken(token, booking.accessTokenHash)) return "jeton_invalide";
   return markDepositPaid(sql, booking.id, "demo", `demo-${reference}`);
 }
+
+export const isDemoPaymentEnabled = () => getStripe() === null;

@@ -9,6 +9,7 @@ import { validateDocument, type DocumentKind, type UploadedDocument } from "@/li
 export type ProcessDeps = { sql: Sql; provider: PaymentProvider; origin: string; now: Date };
 export type ProcessResult = { redirectTo: string } | { error: string };
 
+export const PAYMENT_UNAVAILABLE = "Paiement indisponible pour le moment. Réessayez ou écrivez-nous sur WhatsApp.";
 export const SLOT_TAKEN = "Ce créneau vient d'être réservé. Choisissez une autre date ou un autre horaire.";
 
 /** Valide, recalcule le prix côté serveur, enregistre, puis indique où envoyer le client (paiement ou suivi). */
@@ -43,6 +44,13 @@ export async function processBookingRequest(
 
   const { booking, accessToken } = created;
   if (!quote.payableOnline) return { redirectTo: `/reservation/${booking.reference}?t=${encodeURIComponent(accessToken)}` };
-  const { redirectUrl } = await provider.startDeposit(booking, { accessToken, origin });
-  return { redirectTo: redirectUrl };
+  try {
+    const { redirectUrl } = await provider.startDeposit(booking, { accessToken, origin });
+    return { redirectTo: redirectUrl };
+  } catch (e) {
+    // Le prestataire de paiement a échoué : on libère aussitôt le créneau plutôt que de le bloquer 30 minutes.
+    console.error("Démarrage du paiement impossible", e);
+    await sql`update bookings set status = 'annulee', updated_at = now() where id = ${booking.id}`;
+    return { error: PAYMENT_UNAVAILABLE };
+  }
 }

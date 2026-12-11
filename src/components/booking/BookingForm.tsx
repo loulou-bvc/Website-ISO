@@ -44,14 +44,30 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
     [mode, vehicle.slug, chauffeur, self, picked],
   );
 
+  // Le prix affiché est toujours celui des choix en cours : effacé dès qu'un choix change, recalculé côté serveur.
+  const [previewFor, setPreviewFor] = useState<string | null>(null);
+  const inputKey = JSON.stringify(input);
+  const current = previewFor === inputKey ? preview : null;
   useEffect(() => {
     if (step !== "contact") return;
     let cancelled = false;
-    previewQuoteAction(input).then((p) => !cancelled && setPreview(p));
+    previewQuoteAction(input)
+      .catch((): QuotePreview => ({ ok: false, error: "Impossible de calculer le prix. Réessayez dans un instant." }))
+      .then((p) => {
+        if (cancelled) return;
+        setPreview(p);
+        setPreviewFor(JSON.stringify(input));
+      });
     return () => {
       cancelled = true;
     };
   }, [input, step]);
+
+  const headingRef = useRef<HTMLElement | null>(null);
+  const moveTo = (next: Step) => {
+    setStep(next);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  };
 
   const goNext = () => {
     const invalid = Array.from(stepRef.current?.querySelectorAll<HTMLInputElement>("input, select") ?? []).find((el) => !el.checkValidity());
@@ -59,17 +75,27 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
       invalid.reportValidity();
       return;
     }
-    setStep(steps[index + 1]);
+    moveTo(steps[index + 1]);
   };
 
-  const payable = preview?.ok && preview.payableOnline;
-  const submitLabel = preview?.ok ? (payable && preview.depositEur !== null ? `Payer l'acompte de ${eur(preview.depositEur)}` : "Envoyer la demande") : "Confirmer";
-  const today = new Date().toISOString().slice(0, 10);
+  const payable = current?.ok && current.payableOnline;
+  const submitLabel = current?.ok ? (payable && current.depositEur !== null ? `Payer l'acompte de ${eur(current.depositEur)}` : "Envoyer la demande") : "Confirmer";
+  // Date du jour à Paris (et non en UTC) pour le minimum des calendriers.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const STEP_TITLES: Record<Step, string> = { details: "Votre trajet", options: "Composer votre soirée", contact: "Vos coordonnées" };
 
   return (
     <form action={formAction} className="pb-40" encType="multipart/form-data" data-ready={hydrated}>
       <input type="hidden" name="payload" value={JSON.stringify({ ...input, customer })} />
-      <ol className="mb-10 flex gap-2" aria-label="Étapes">
+      <p className="sr-only" aria-live="polite">Étape {index + 1} sur {steps.length}</p>
+      <h2
+        ref={(el) => { headingRef.current = el; }}
+        tabIndex={-1}
+        className="mb-6 font-display text-3xl text-ivory focus:outline-none"
+      >
+        {STEP_TITLES[step]}
+      </h2>
+      <ol className="mb-10 flex gap-2" aria-hidden="true">
         {steps.map((s, i) => (
           <li key={s} aria-current={s === step ? "step" : undefined} className={`h-1 flex-1 rounded-full ${i <= index ? "bg-champagne" : "bg-white/10"}`} />
         ))}
@@ -130,7 +156,7 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
 
         {step === "options" ? (
           <fieldset>
-            <legend className="mb-6 font-display text-3xl text-ivory">Composer votre soirée</legend>
+            <legend className="sr-only">Options</legend>
             <div className="grid gap-3">
               {extras.map((x) => {
                 const on = picked.includes(x.id);
@@ -165,20 +191,20 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
 
             <section data-testid="quote-summary" aria-live="polite" className="rounded-sm border border-white/10 bg-graphite p-6">
               <p className="mb-4 text-[11px] uppercase tracking-[0.3em] text-champagne">Récapitulatif</p>
-              {!preview ? <p className="text-sm text-mist">Calcul du prix…</p> : null}
-              {preview && !preview.ok ? <p role="status" className="text-sm text-champagne-soft">{preview.error}</p> : null}
-              {preview?.ok && !preview.payableOnline ? (
+              {!current ? <p className="text-sm text-mist">Calcul du prix…</p> : null}
+              {current && !current.ok ? <p role="status" className="text-sm text-champagne-soft">{current.error}</p> : null}
+              {current?.ok && !current.payableOnline ? (
                 <p className="text-sm text-ivory">Sur demande : le loueur vous répond avec un devis personnalisé, sans engagement.</p>
               ) : null}
-              {preview?.ok && preview.payableOnline ? (
+              {current?.ok && current.payableOnline ? (
                 <dl className="space-y-2 text-sm">
-                  {preview.lines.map((l) => (
+                  {current.lines.map((l) => (
                     <div key={l.label} className="flex justify-between gap-4"><dt className="text-mist">{l.label}</dt><dd className="text-ivory">{eur(l.amountEur)}</dd></div>
                   ))}
-                  <div className="flex justify-between border-t border-white/10 pt-3"><dt className="text-ivory">Total</dt><dd className="font-display text-2xl text-ivory">{eur(preview.totalEur!)}</dd></div>
-                  <div className="flex justify-between"><dt className="text-mist">Acompte à régler maintenant (30 %)</dt><dd className="text-champagne-soft">{eur(preview.depositEur!)}</dd></div>
-                  {preview.depositHoldEur ? (
-                    <div className="flex justify-between"><dt className="text-mist">Caution bloquée à la remise des clés</dt><dd className="text-ivory">{eur(preview.depositHoldEur)}</dd></div>
+                  <div className="flex justify-between border-t border-white/10 pt-3"><dt className="text-ivory">Total</dt><dd className="font-display text-2xl text-ivory">{eur(current.totalEur!)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-mist">Acompte à régler maintenant (30 %)</dt><dd className="text-champagne-soft">{eur(current.depositEur!)}</dd></div>
+                  {current.depositHoldEur ? (
+                    <div className="flex justify-between"><dt className="text-mist">Caution bloquée à la remise des clés</dt><dd className="text-ivory">{eur(current.depositHoldEur)}</dd></div>
                   ) : null}
                 </dl>
               ) : null}
@@ -192,10 +218,10 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-5 py-4">
           {index > 0 ? (
-            <button type="button" onClick={() => setStep(steps[index - 1])} className="rounded-full border border-white/20 px-6 py-3 text-xs uppercase tracking-[0.2em] text-ivory">Retour</button>
+            <button type="button" onClick={() => moveTo(steps[index - 1])} className="rounded-full border border-white/20 px-6 py-3 text-xs uppercase tracking-[0.2em] text-ivory">Retour</button>
           ) : <span />}
           {step === "contact" ? (
-            <button type="submit" disabled={pending || (preview !== null && !preview.ok)} className="rounded-full bg-champagne px-7 py-3 text-xs uppercase tracking-[0.2em] text-ink transition hover:bg-champagne-soft disabled:opacity-50">
+            <button type="submit" disabled={pending || !current?.ok} className="rounded-full bg-champagne px-7 py-3 text-xs uppercase tracking-[0.2em] text-ink transition hover:bg-champagne-soft disabled:opacity-50">
               {pending ? "Un instant…" : submitLabel}
             </button>
           ) : (

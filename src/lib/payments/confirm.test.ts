@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { withTestDb } from "@/lib/db/test-db";
 import { expireStaleBookings, findBookingByReference } from "@/lib/booking/repository";
 import { markDepositPaid, payDemoDeposit } from "./confirm";
@@ -40,5 +41,18 @@ test("paiement de démo : jeton faux refusé, jeton juste confirme", async () =>
     expect(await payDemoDeposit(sql, booking.reference, "faux-jeton")).toBe("jeton_invalide");
     expect(await payDemoDeposit(sql, "NX-INCONN", accessToken)).toBe("jeton_invalide");
     expect(await payDemoDeposit(sql, booking.reference, accessToken)).toBe("confirmee");
+  });
+});
+
+test("Stripe configuré : le paiement de démo est refusé, même avec le bon jeton", async () => {
+  await withTestDb(async (sql) => {
+    const { booking, accessToken } = await createVianoBooking(sql);
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_123");
+    try {
+      expect(await payDemoDeposit(sql, booking.reference, accessToken)).toBe("jeton_invalide");
+      expect((await findBookingByReference(sql, booking.reference))?.status).toBe("attente_paiement");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

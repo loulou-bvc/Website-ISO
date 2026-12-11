@@ -73,3 +73,29 @@ test("G 63 sans documents : impossible de valider", async ({ page }, info) => {
   await expect(page).toHaveURL(/\/reserver/);
   expect(await page.getByLabel("Permis de conduire").evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
 });
+
+test("après un retour en arrière, le prix et le bouton suivent les nouvelles options", async ({ page }, info) => {
+  await bookVianoEvening(page, futureDate(info, 28));
+  await expect(page.getByRole("button", { name: "Payer l'acompte de 144 €" })).toBeVisible();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.getByRole("button", { name: "Retour" }).click();
+  await page.getByLabel("Durée (heures)").fill("5");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByTestId("quote-summary")).toContainText("570 €");
+  await expect(page.getByRole("button", { name: "Payer l'acompte de 171 €" })).toBeVisible();
+});
+
+test("changement d'étape : le titre de la nouvelle étape reçoit le focus et la position est annoncée", async ({ page }) => {
+  await openBooking(page, "vehicule=viano-vip-lounge&mode=chauffeur");
+  await expect(page.getByText("Étape 1 sur 3")).toBeAttached();
+  await page.getByLabel("Soirée").check();
+  await page.getByLabel("Date").fill(futureDate(test.info(), 30));
+  await page.getByLabel("Heure de prise en charge").fill("21:00");
+  await page.getByLabel("Adresse de départ").fill("Paris 16e");
+  await page.getByLabel("Destination").fill("Paris 8e");
+  await page.getByLabel("Passagers").fill("2");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByText("Étape 2 sur 3")).toBeAttached();
+  await expect(page.locator(":focus")).toHaveText("Composer votre soirée");
+});

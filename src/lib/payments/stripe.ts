@@ -1,15 +1,16 @@
 import Stripe from "stripe";
 import type { Sql } from "postgres";
-import { markDepositPaid } from "./confirm";
 import type { PaymentProvider } from "./types";
 
-const HOLD_SECONDS = 30 * 60;
+// Stripe exige une expiration d'au moins 30 minutes après la création de la session : on garde 2 minutes de marge.
+const SESSION_SECONDS = 32 * 60;
 
 export function createStripeProvider(stripe: Stripe): PaymentProvider {
   return {
     name: "stripe",
     async startDeposit(booking, { accessToken, origin }) {
       const back = `${origin}/reservation/${booking.reference}?t=${accessToken}`;
+      const success = `${back}&paiement=ok`;
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         customer_email: booking.customer.email,
@@ -24,9 +25,9 @@ export function createStripeProvider(stripe: Stripe): PaymentProvider {
           },
         ],
         metadata: { booking_id: booking.id, reference: booking.reference },
-        success_url: back,
+        success_url: success,
         cancel_url: `${back}&paiement=annule`,
-        expires_at: Math.floor(Date.now() / 1000) + HOLD_SECONDS,
+        expires_at: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
       });
       if (!session.url) throw new Error("Stripe n'a pas renvoyé d'URL de paiement");
       return { redirectUrl: session.url };
@@ -49,9 +50,14 @@ export async function handleStripeWebhook(
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const bookingId = session.metadata?.booking_id;
-    if (session.payment_status === "paid" && bookingId) {
+    const [booking] = bookingId ? await deps.sql`select deposit_eur from bookings where id = ${bookingId}` : [];
+    const amountOk = booking && session.amount_total === booking.deposit_eur * 100 && session.currency === "eur";
+    if (session.payment_status === "paid" && bookingId && amountOk) {
+      const { markDepositPaid } = await import("./confirm");
       const result = await markDepositPaid(deps.sql, bookingId, "stripe", session.id);
       if (result === "creneau_perdu") console.error(`Paiement ${session.id} reçu mais créneau perdu : remboursement à faire`);
+    } else if (session.payment_status === "paid") {
+      console.error(`Paiement ${session.id} ignoré : montant, devise ou réservation inattendus`);
     }
   }
   return { status: 200, body: "ok" };

@@ -6,8 +6,10 @@ import { findBookingByReference } from "@/lib/booking/repository";
 import { verifyAccessToken } from "@/lib/booking/token";
 import { formatParis } from "@/lib/booking/time";
 import { payDemoDepositAction } from "../actions";
+import { isDemoPaymentEnabled } from "@/lib/payments/confirm";
+import { BRAND_NAME } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Paiement de démonstration", robots: { index: false } };
+export const metadata: Metadata = { title: `Paiement de démonstration | ${BRAND_NAME}`, robots: { index: false }, referrer: "no-referrer" };
 
 const eur = (n: number) => `${n.toLocaleString("fr-FR")} €`;
 
@@ -15,6 +17,7 @@ async function DemoPayment({ params, searchParams }: PageProps<"/paiement-demo/[
   const { reference } = await params;
   const token = (await searchParams).t;
   const sql = getSql();
+  if (!isDemoPaymentEnabled()) notFound();
   const booking = sql ? await findBookingByReference(sql, reference) : null;
   if (!booking || typeof token !== "string" || !verifyAccessToken(token, booking.accessTokenHash) || booking.depositEur === null) notFound();
 
