@@ -22,3 +22,6 @@ alter table vehicles enable row level security;
 
 create policy "vehicules actifs lisibles par tous" on vehicles
   for select using (status = 'active');
+
+-- Les rôles API de Supabase doivent pouvoir lire la table (droits par défaut resserrés sur les projets récents).
+grant select on vehicles to anon, authenticated;
