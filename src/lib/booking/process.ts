@@ -31,7 +31,8 @@ export async function processBookingRequest(
   if ("refused" in quote) return { error: quote.reason };
 
   // Location sans chauffeur payable en ligne : permis et pièce d'identité exigés avant toute réservation.
-  if (input.mode === "self" && quote.payableOnline) {
+  const documentsRequired = input.mode === "self" && quote.payableOnline;
+  if (documentsRequired) {
     if (!documents.permis || !documents.identite) return { error: DOCUMENTS_REQUIRED };
     for (const doc of [documents.permis, documents.identite]) {
       const problem = validateDocument(doc);
@@ -39,7 +40,8 @@ export async function processBookingRequest(
     }
   }
 
-  const created = await createBooking(sql, { input, customer, quote, vehicle, documents }, now);
+  // Documents enregistrés uniquement quand ils sont exigés (et donc vérifiés) ; sinon ignorés.
+  const created = await createBooking(sql, { input, customer, quote, vehicle, documents: documentsRequired ? documents : {} }, now);
   if ("error" in created) return { error: SLOT_TAKEN };
 
   const { booking, accessToken } = created;

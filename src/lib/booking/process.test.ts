@@ -82,3 +82,12 @@ test("prestataire de paiement indisponible : réservation annulée, créneau lib
     expect("redirectTo" in (await processBookingRequest(deps(sql), viano))).toBe(true);
   });
 });
+
+test("documents envoyés pour une réservation qui n'en demande pas : ignorés", async () => {
+  await withTestDb(async (sql) => {
+    const junk = { type: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+    const res = await processBookingRequest(deps(sql), viano, { permis: junk, identite: junk });
+    expect("redirectTo" in res).toBe(true);
+    expect((await sql`select count(*)::int as n from documents`)[0].n).toBe(0);
+  });
+});

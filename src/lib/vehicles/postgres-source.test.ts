@@ -39,3 +39,12 @@ test("supprimer une réservation payée est interdit (traçabilité des paiement
     expect(confdeltype).toBe("r");
   });
 });
+
+test("après migration, aucun verrou consultatif ne reste posé (compatible pooler en mode transaction)", async () => {
+  await withTestDb(async (sql) => {
+    const { migrate } = await import("@/lib/db/migrate");
+    await migrate(sql);
+    const [{ n }] = await sql`select count(*)::int as n from pg_locks where locktype = 'advisory'`;
+    expect(n).toBe(0);
+  });
+});

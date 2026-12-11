@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ADMIN_COOKIE, verifySessionToken } from "@/lib/admin/session";
 import { getSql } from "@/lib/db/client";
-import { listBookingsBetween, type BookingStatus, type PlanningRow } from "@/lib/booking/repository";
+import { expireStaleBookings, listBookingsBetween, type BookingStatus, type PlanningRow } from "@/lib/booking/repository";
 import { formatParis } from "@/lib/booking/time";
 import { BRAND_NAME } from "@/lib/brand";
 
@@ -28,6 +28,7 @@ async function Planning() {
   if (!password || !sql) notFound();
   if (!verifySessionToken((await cookies()).get(ADMIN_COOKIE)?.value, password, new Date())) redirect("/admin/login");
 
+  await expireStaleBookings(sql, new Date());
   const from = new Date();
   from.setUTCHours(0, 0, 0, 0);
   const rows = await listBookingsBetween(sql, from, new Date(from.getTime() + DAYS * 86_400_000));

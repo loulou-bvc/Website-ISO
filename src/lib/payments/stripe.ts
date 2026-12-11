@@ -55,7 +55,9 @@ export async function handleStripeWebhook(
     if (session.payment_status === "paid" && bookingId && amountOk) {
       const { markDepositPaid } = await import("./confirm");
       const result = await markDepositPaid(deps.sql, bookingId, "stripe", session.id);
-      if (result === "creneau_perdu") console.error(`Paiement ${session.id} reçu mais créneau perdu : remboursement à faire`);
+      if (result === "creneau_perdu" || result === "introuvable") {
+        console.error(`Paiement ${session.id} reçu mais réservation non confirmée (${result}) : remboursement à faire`);
+      }
     } else if (session.payment_status === "paid") {
       console.error(`Paiement ${session.id} ignoré : montant, devise ou réservation inattendus`);
     }

@@ -185,7 +185,7 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
                 <legend className={labelCls}>Documents du conducteur</legend>
                 <DocumentUpload name="permis" label="Permis de conduire" />
                 <DocumentUpload name="identite" label="Pièce d'identité" />
-                <p className="text-xs text-mist">JPEG, PNG ou PDF, 5 Mo maximum. Visibles uniquement par le loueur.</p>
+                <p className="text-xs text-mist">Photo ou PDF de 2 Mo maximum, les photos sont allégées automatiquement. Transmis uniquement au loueur.</p>
               </fieldset>
             ) : null}
 
@@ -213,7 +213,12 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
         ) : null}
       </div>
 
-      {state?.error ? <p role="alert" className="mt-8 rounded-sm border border-champagne/40 bg-champagne/10 px-4 py-3 text-sm text-ivory">{state.error}</p> : null}
+      {state?.error ? (
+        <p role="alert" className="mt-8 rounded-sm border border-champagne/40 bg-champagne/10 px-4 py-3 text-sm text-ivory">
+          {state.error}
+          {mode === "self" && step === "contact" ? " Pensez à ajouter de nouveau vos documents." : ""}
+        </p>
+      ) : null}
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-5 py-4">

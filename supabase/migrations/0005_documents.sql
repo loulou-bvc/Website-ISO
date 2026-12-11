@@ -5,7 +5,7 @@ create table if not exists documents (
   kind text not null check (kind in ('permis', 'identite')),
   mime text not null check (mime in ('image/jpeg', 'image/png', 'application/pdf')),
   bytes bytea not null,
-  size int not null check (size > 0 and size <= 5242880),
+  size int not null check (size > 0 and size <= 2097152),
   created_at timestamptz not null default now(),
   unique (booking_id, kind)
 );

@@ -6,13 +6,12 @@ const ROOT = join(process.cwd(), "supabase");
 
 /** Applique chaque migration une seule fois (table schema_migrations), puis le seed (idempotent). */
 export async function migrate(sql: Sql, { seed = true }: { seed?: boolean } = {}): Promise<string[]> {
-  // Verrou : deux déploiements simultanés ne migrent jamais en même temps.
-  await sql`select pg_advisory_lock(726354)`;
-  try {
-    return await run(sql, seed);
-  } finally {
-    await sql`select pg_advisory_unlock(726354)`;
-  }
+  // Une seule transaction avec un verrou de transaction : deux déploiements ne migrent jamais en même temps,
+  // et le verrou est libéré au commit même derrière un pooler en mode transaction (Supabase).
+  return sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(726354)`;
+    return run(tx as unknown as Sql, seed);
+  });
 }
 
 async function run(sql: Sql, seed: boolean): Promise<string[]> {
@@ -24,10 +23,8 @@ async function run(sql: Sql, seed: boolean): Promise<string[]> {
   const applied: string[] = [];
   for (const file of files) {
     if (done.has(file)) continue;
-    await sql.begin(async (tx) => {
-      await tx.unsafe(readFileSync(join(ROOT, "migrations", file), "utf8"));
-      await tx`insert into schema_migrations (name) values (${file})`;
-    });
+    await sql.unsafe(readFileSync(join(ROOT, "migrations", file), "utf8"));
+    await sql`insert into schema_migrations (name) values (${file})`;
     applied.push(file);
   }
   if (seed) await sql.unsafe(readFileSync(join(ROOT, "seed.sql"), "utf8"));

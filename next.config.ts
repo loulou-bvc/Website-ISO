@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  // Deux documents de 5 Mo maximum (permis, pièce d'identité) passent par la Server Action de réservation.
-  experimental: { serverActions: { bodySizeLimit: "12mb" } },
+  // Deux documents de 2 Mo maximum (photos compressées dans le navigateur) : sous la limite de 4,5 Mo de Vercel.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   partialPrefetching: true,
   turbopack: {
     rules: {

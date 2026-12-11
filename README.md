@@ -35,12 +35,14 @@ Les tests d'intégration créent des bases jetables sur `TEST_DATABASE_ADMIN_URL
 | `ADMIN_PASSWORD` | Mot de passe de l'espace loueur (`/admin/planning`). Le changer déconnecte toutes les sessions. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Paiement Stripe. Sans eux, paiement de démonstration (aucun débit). Avec eux, la page de démo est désactivée. |
 
+Documents du conducteur : 2 Mo maximum par fichier (les photos sont redimensionnées dans le navigateur), pour rester sous la limite de 4,5 Mo par requête des fonctions Vercel.
+
 Les données véhicules sont mises en cache une heure : un prix modifié en base apparaît au plus tard une heure après.
 
 ## Base Supabase
 
 1. Créer un projet sur supabase.com.
-2. Copier sa chaîne de connexion Postgres dans `DATABASE_URL`, puis lancer `npm run db:migrate` (migrations dans l'ordre, une seule fois chacune, puis le seed).
+2. Pour le site (Vercel), mettre dans `DATABASE_URL` la chaîne « Transaction pooler » (port 6543). Pour les migrations, lancer `DATABASE_URL=<chaîne directe ou « Session pooler », port 5432> npm run db:migrate` (migrations dans l'ordre, une seule fois chacune, puis le seed, le tout dans une transaction verrouillée).
 3. Les tables de données personnelles ont la sécurité par ligne activée sans politique publique : elles ne sont lisibles que côté serveur.
 
 ## Passer de la démo au paiement Stripe

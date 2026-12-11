@@ -17,11 +17,15 @@ test("type refusé, même avec une extension trompeuse", () => {
   expect(validateDocument({ type: "application/pdf", bytes: new Uint8Array([0x3c, 0x68, 0x74, 0x6d, 0x6c]) })).toMatch(/JPEG, PNG ou PDF/);
 });
 
-test("fichier vide ou de plus de 5 Mo refusé", () => {
+test("limite par fichier : 2 Mo (deux documents tiennent sous la limite de 4,5 Mo des fonctions Vercel)", () => {
+  expect(MAX_DOCUMENT_BYTES).toBe(2 * 1024 * 1024);
+});
+
+test("fichier vide ou trop lourd refusé", () => {
   expect(validateDocument({ type: "application/pdf", bytes: new Uint8Array() })).toMatch(/vide/);
   const big = new Uint8Array(MAX_DOCUMENT_BYTES + 1);
   big.set(pdf);
-  expect(validateDocument({ type: "application/pdf", bytes: big })).toMatch(/5 Mo/);
+  expect(validateDocument({ type: "application/pdf", bytes: big })).toMatch(/2 Mo/);
 });
 
 test("sauvegarde rattachée à la réservation", async () => {
@@ -30,5 +34,12 @@ test("sauvegarde rattachée à la réservation", async () => {
     await saveDocument(sql, booking.id, "permis", { type: "application/pdf", bytes: pdf });
     const [row] = await sql`select kind, mime, size from documents where booking_id = ${booking.id}`;
     expect(row).toEqual({ kind: "permis", mime: "application/pdf", size: pdf.length });
+  });
+});
+
+test("saveDocument refuse lui-même un fichier invalide", async () => {
+  await withTestDb(async (sql) => {
+    const { booking } = await createVianoBooking(sql);
+    await expect(saveDocument(sql, booking.id, "permis", { type: "image/png", bytes: new Uint8Array([1, 2, 3]) })).rejects.toThrow(/JPEG, PNG ou PDF/);
   });
 });

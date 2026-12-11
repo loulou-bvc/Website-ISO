@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import sharp from "sharp";
 import { bookVianoEvening, fillCustomer, futureDate, openBooking } from "./helpers";
 
 test("Viano, soirée 4 h avec champagne : 480 €, acompte 144 €, paiement de démo puis confirmée", async ({ page }, info) => {
@@ -98,4 +99,21 @@ test("changement d'étape : le titre de la nouvelle étape reçoit le focus et l
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByText("Étape 2 sur 3")).toBeAttached();
   await expect(page.locator(":focus")).toHaveText("Composer votre soirée");
+});
+
+test("photo de téléphone trop lourde : compressée dans le navigateur, réservation acceptée", async ({ page }, info) => {
+  // Photo de 3000 × 2200 px, plus lourde que la limite de 2 Mo par document.
+  const photo = await sharp({ create: { width: 3000, height: 2200, channels: 3, background: { r: 200, g: 190, b: 170 }, noise: { type: "gaussian", mean: 128, sigma: 40 } } }).png().toBuffer();
+  expect(photo.length).toBeGreaterThan(2 * 1024 * 1024);
+  await openBooking(page, "vehicule=lamborghini-urus&mode=self");
+  await page.getByLabel("Début").fill(futureDate(info, 32));
+  await page.getByLabel("Retour").fill(futureDate(info, 33));
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await fillCustomer(page);
+  await page.getByLabel("Permis de conduire").setInputFiles({ name: "permis.png", mimeType: "image/png", buffer: photo });
+  await page.getByLabel("Pièce d'identité").setInputFiles({ name: "identite.png", mimeType: "image/png", buffer: photo });
+  await expect(page.getByText("permis.jpg")).toBeVisible();
+  await expect(page.getByText("identite.jpg")).toBeVisible();
+  await page.getByRole("button", { name: /Payer l'acompte de/ }).click();
+  await expect(page).toHaveURL(/\/paiement-demo\//);
 });
