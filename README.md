@@ -2,7 +2,10 @@
 
 Démo d'application de location de véhicules de prestige (vans VIP avec chauffeur, voitures d'exception), construite pour être présentée à un loueur. Marque, photos et modèle 3D sont **provisoires**.
 
-Lot 1 livré : accueil immersif, catalogue filtrable, pages produit avec visualiseur 3D, repli image, barre de réservation et contact WhatsApp. Les lots suivants (réservation, paiement, admin, assistant IA, suivi du chauffeur) sont décrits dans le cahier des charges et `docs/superpowers/plans/`.
+- **Lot 1 :** accueil immersif, catalogue filtrable, pages produit avec visualiseur 3D, repli image, contact WhatsApp.
+- **Lot 2 :** tarif lié au mode (heure avec chauffeur, jour ou sur demande sans chauffeur), réservation en ligne en étapes, devis calculé côté serveur, anti-chevauchement en base, acompte (démo ou Stripe test), permis et pièce d'identité, page de suivi privée, planning minimal pour le loueur.
+
+Les lots suivants (admin complet, assistant IA, suivi du chauffeur) sont décrits dans le cahier des charges et `docs/superpowers/plans/`.
 
 ## Lancer en local
 
@@ -14,23 +17,38 @@ npm run dev                  # http://localhost:3000
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | Tests unitaires (Vitest) |
-| `npm run e2e` | Tests de bout en bout (Playwright, mobile et ordinateur ; construit puis lance le site) |
+| `npm test` | Tests unitaires et d'intégration (Vitest ; Postgres local requis, voir plus bas) |
+| `npm run e2e` | Tests de bout en bout (Playwright, mobile et ordinateur ; recrée la base `noctis_e2e`, construit puis lance le site) |
 | `npm run seed:gen` | Régénère `supabase/seed.sql` depuis `src/data/fleet.ts` |
+| `npm run db:migrate` | Applique les migrations manquantes puis le seed sur `DATABASE_URL` (rejouable) |
 | `node scripts/gen-placeholders.mjs` | Régénère les visuels provisoires |
+
+Les tests d'intégration créent des bases jetables sur `TEST_DATABASE_ADMIN_URL` (par défaut `postgres://postgres:postgres@localhost:5432/postgres`).
 
 ## Variables d'environnement
 
 | Variable | Rôle |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Base Supabase. Si l'une manque, le site lit la flotte locale `src/data/fleet.ts`. |
+| `DATABASE_URL` | Postgres (Supabase en production : chaîne de connexion « Transaction pooler »). Requis pour réserver. |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Lecture des véhicules via l'API Supabase, si `DATABASE_URL` est absent. Sur les projets récents, la clé `anon` s'appelle « publishable ». Sans les deux, le site lit la flotte locale. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Numéro WhatsApp du loueur, format international (ex. `33612345678`). |
+| `ADMIN_PASSWORD` | Mot de passe de l'espace loueur (`/admin/planning`). Le changer déconnecte toutes les sessions. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Paiement Stripe. Sans eux, paiement de démonstration (aucun débit). Avec eux, la page de démo est désactivée. |
+
+Les données véhicules sont mises en cache une heure : un prix modifié en base apparaît au plus tard une heure après.
 
 ## Base Supabase
 
 1. Créer un projet sur supabase.com.
-2. Dans l'éditeur SQL, exécuter `supabase/migrations/0001_vehicles.sql`, puis `supabase/seed.sql`.
-3. Renseigner l'URL et la clé `anon` du projet dans les variables ci-dessus.
+2. Copier sa chaîne de connexion Postgres dans `DATABASE_URL`, puis lancer `npm run db:migrate` (migrations dans l'ordre, une seule fois chacune, puis le seed).
+3. Les tables de données personnelles ont la sécurité par ligne activée sans politique publique : elles ne sont lisibles que côté serveur.
+
+## Passer de la démo au paiement Stripe
+
+1. Créer un compte Stripe et rester en mode test.
+2. Renseigner `STRIPE_SECRET_KEY` (clé `sk_test_…`).
+3. Créer un webhook vers `https://<site>/api/stripe/webhook` sur l'événement `checkout.session.completed`, et copier son secret dans `STRIPE_WEBHOOK_SECRET`.
+4. Redéployer : le client est envoyé sur Stripe Checkout pour l'acompte, la réservation passe « Confirmée » à la réception du webhook.
 
 La flotte n'a qu'une source : `src/data/fleet.ts`. Après une modification, lancer `npm run seed:gen` (un test vérifie que le seed est à jour).
 
