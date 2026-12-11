@@ -1,6 +1,6 @@
 import type { Vehicle } from "../lib/vehicles/types";
 
-// Flotte de démonstration. Prix fictifs, caractéristiques indicatives.
+// Flotte de démonstration. Prix et cautions fictifs, caractéristiques indicatives.
 // Source unique : supabase/seed.sql est généré depuis ce fichier (npm run seed:gen).
 // Points d'intérêt : repère du modèle normalisé (centré, sol à y = 0, longueur selon z, avant vers -z, environ 4,5 m).
 const PLACEHOLDER_MODEL = "/models/placeholder-car.glb";
@@ -14,10 +14,8 @@ export const FLEET: Vehicle[] = [
     name: "Viano VIP Lounge",
     brand: "Mercedes-Benz",
     category: "van",
-    modes: ["chauffeur"],
     seats: 7,
-    priceFromEur: 90,
-    priceUnit: "heure",
+    rates: [{ mode: "chauffeur", unit: "heure", priceEur: 90 }],
     tagline: "Un salon privé qui roule, pensé pour les soirées, les tournages et les tournées.",
     specs: [
       { label: "Places", value: "7" },
@@ -40,10 +38,11 @@ export const FLEET: Vehicle[] = [
     name: "Classe S",
     brand: "Mercedes-Maybach",
     category: "berline",
-    modes: ["chauffeur", "self"],
     seats: 4,
-    priceFromEur: 110,
-    priceUnit: "heure",
+    rates: [
+      { mode: "chauffeur", unit: "heure", priceEur: 110 },
+      { mode: "self", unit: "jour", priceEur: 1400, depositHoldEur: 5000 },
+    ],
     tagline: "La référence absolue du voyage à l'arrière, conduite par nos chauffeurs ou par vous.",
     specs: [
       { label: "Moteur", value: "V12 6,0 L" },
@@ -65,10 +64,11 @@ export const FLEET: Vehicle[] = [
     name: "Cullinan",
     brand: "Rolls-Royce",
     category: "suv",
-    modes: ["chauffeur", "self"],
     seats: 5,
-    priceFromEur: 130,
-    priceUnit: "heure",
+    rates: [
+      { mode: "chauffeur", unit: "heure", priceEur: 130 },
+      { mode: "self", unit: "sur_demande" },
+    ],
     tagline: "Une présence que personne n'oublie, du tapis rouge jusqu'au dernier kilomètre.",
     specs: [
       { label: "Moteur", value: "V12 6,75 L" },
@@ -87,10 +87,8 @@ export const FLEET: Vehicle[] = [
     name: "Classe V Exclusive",
     brand: "Mercedes-Benz",
     category: "van",
-    modes: ["chauffeur"],
     seats: 7,
-    priceFromEur: 80,
-    priceUnit: "heure",
+    rates: [{ mode: "chauffeur", unit: "heure", priceEur: 80 }],
     tagline: "Transferts aéroport et déplacements de groupe, en première classe.",
     specs: [
       { label: "Places", value: "7" },
@@ -109,10 +107,8 @@ export const FLEET: Vehicle[] = [
     name: "Continental GT",
     brand: "Bentley",
     category: "coupe",
-    modes: ["self"],
     seats: 4,
-    priceFromEur: 1100,
-    priceUnit: "jour",
+    rates: [{ mode: "self", unit: "jour", priceEur: 1100, depositHoldEur: 5000 }],
     tagline: "Le grand tourisme britannique, entre puissance et artisanat.",
     specs: [
       { label: "Motorisation", value: "V8 hybride" },
@@ -131,10 +127,8 @@ export const FLEET: Vehicle[] = [
     name: "G 63",
     brand: "Mercedes-AMG",
     category: "suv",
-    modes: ["self"],
     seats: 5,
-    priceFromEur: 900,
-    priceUnit: "jour",
+    rates: [{ mode: "self", unit: "jour", priceEur: 900, depositHoldEur: 4000 }],
     tagline: "L'icône taillée dans la masse, impossible à ignorer.",
     specs: [
       { label: "Moteur", value: "V8 4,0 L biturbo" },
@@ -153,10 +147,8 @@ export const FLEET: Vehicle[] = [
     name: "Urus",
     brand: "Lamborghini",
     category: "suv",
-    modes: ["self"],
     seats: 5,
-    priceFromEur: 1000,
-    priceUnit: "jour",
+    rates: [{ mode: "self", unit: "jour", priceEur: 1000, depositHoldEur: 5000 }],
     tagline: "L'âme d'une supercar dans un SUV, pour les entrées remarquées.",
     specs: [
       { label: "Moteur", value: "V8 4,0 L biturbo" },

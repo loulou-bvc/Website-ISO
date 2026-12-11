@@ -30,6 +30,8 @@ test.describe("visualiseur", () => {
 
   test("Échap ferme le détail d'un point d'intérêt", async ({ page }) => {
     await page.goto("/flotte/viano-vip-lounge");
+    // La voiture tourne 8 s puis revient de face : on attend qu'elle soit immobile, comme un vrai visiteur.
+    await expect(page.getByTestId("viewer-3d")).toHaveAttribute("data-spinning", "false", { timeout: 30_000 });
     await page.getByTestId("hotspot").first().click({ timeout: 30_000 });
     await expect(page.getByTestId("hotspot-detail")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -46,6 +48,8 @@ test.describe("visualiseur", () => {
 
   test("un point d'intérêt ouvre son détail", async ({ page }) => {
     await page.goto("/flotte/viano-vip-lounge");
+    // La voiture tourne 8 s puis revient de face : on attend qu'elle soit immobile, comme un vrai visiteur.
+    await expect(page.getByTestId("viewer-3d")).toHaveAttribute("data-spinning", "false", { timeout: 30_000 });
     await page.getByTestId("hotspot").first().click({ timeout: 30_000 });
     await expect(page.getByTestId("hotspot-detail")).toBeVisible();
   });

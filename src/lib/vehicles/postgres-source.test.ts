@@ -7,7 +7,11 @@ test("la source Postgres lit les 7 véhicules dans l'ordre et ignore un slug inc
     const vs = await source.list();
     expect(vs.map((v) => v.slug)).toHaveLength(7);
     expect(vs[0].slug).toBe("viano-vip-lounge");
-    expect(vs[1].modes).toEqual(["chauffeur", "self"]);
+    expect(vs[1].rates).toEqual([
+      { mode: "chauffeur", unit: "heure", priceEur: 110 },
+      { mode: "self", unit: "jour", priceEur: 1400, depositHoldEur: 5000 },
+    ]);
+    expect((await source.bySlug("rolls-royce-cullinan"))?.rates[1]).toEqual({ mode: "self", unit: "sur_demande" });
     expect(await source.bySlug("xyz")).toBeNull();
     expect((await source.bySlug("amg-g63"))?.modelUrl).toBeNull();
   });

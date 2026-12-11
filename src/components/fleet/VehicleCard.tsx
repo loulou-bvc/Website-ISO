@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { VehiclePhotoPlaceholder } from "@/components/vehicle/VehiclePhotoPlaceholder";
 import type { Vehicle } from "@/lib/vehicles/types";
-import { formatPriceFrom, modeLabels } from "@/lib/vehicles/format";
+import { formatPriceFrom, modeLabels, vehicleModes } from "@/lib/vehicles/format";
 
 export function VehicleCard({ vehicle, priority = false }: { vehicle: Vehicle; priority?: boolean }) {
   const photo = vehicle.photos[0];
@@ -29,7 +29,7 @@ export function VehicleCard({ vehicle, priority = false }: { vehicle: Vehicle; p
         <p className="text-[11px] uppercase tracking-[0.3em] text-mist">{vehicle.brand}</p>
         <h3 className="font-display text-3xl text-ivory">{vehicle.name}</h3>
         <div className="flex flex-wrap gap-2">
-          {modeLabels(vehicle.modes).map((label) => (
+          {modeLabels(vehicleModes(vehicle)).map((label) => (
             <span key={label} className="rounded-full border border-champagne/30 px-3 py-1 text-[11px] text-champagne-soft">
               {label}
             </span>

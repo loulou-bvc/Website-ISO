@@ -7,7 +7,6 @@ import { KeySpecs } from "@/components/vehicle/KeySpecs";
 import { BookingBar } from "@/components/vehicle/BookingBar";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { getFleet, getVehicle } from "@/lib/vehicles/queries";
-import { modeLabels } from "@/lib/vehicles/format";
 import { BRAND_NAME } from "@/lib/brand";
 
 export async function generateStaticParams() {
@@ -31,11 +30,6 @@ export default async function VehiclePage({ params }: PageProps<"/flotte/[slug]"
             <p className="text-[11px] uppercase tracking-[0.4em] text-champagne">{vehicle.brand}</p>
             <h1 className="mt-3 font-display text-5xl leading-none text-ivory md:text-8xl">{vehicle.name}</h1>
             <p className="mt-4 max-w-md text-sm font-light text-mist md:text-base">{vehicle.tagline}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {modeLabels(vehicle.modes).map((label) => (
-                <span key={label} className="rounded-full border border-champagne/40 px-3 py-1 text-[11px] text-champagne-soft">{label}</span>
-              ))}
-            </div>
           </div>
         </div>
       </section>

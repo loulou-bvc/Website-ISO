@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseSource, type VehicleRow } from "./source";
 
 const row: VehicleRow = {
-  id: "u1", slug: "amg-g63", name: "G 63", brand: "Mercedes-AMG", category: "suv", modes: ["self"], seats: 5,
-  price_from_eur: 900, price_unit: "jour", tagline: "t", specs: [], photos: [], model_url: null, sequence_frames: null, hotspots: [],
+  id: "u1", slug: "amg-g63", name: "G 63", brand: "Mercedes-AMG", category: "suv", seats: 5,
+  rates: [{ mode: "self", unit: "jour", price_eur: 900, deposit_hold_eur: 4000 }], tagline: "t", specs: [], photos: [], model_url: null, sequence_frames: null, hotspots: [],
 };
 
 function stubClient(result: { data: unknown; error: unknown }) {
@@ -26,7 +26,7 @@ test("list lit les véhicules actifs triés et les convertit", async () => {
   expect(calls).toContainEqual(["from", "vehicles"]);
   expect(calls).toContainEqual(["eq", "status", "active"]);
   expect(calls).toContainEqual(["order", "sort_order"]);
-  expect(vs[0].priceFromEur).toBe(900);
+  expect(vs[0].rates).toEqual([{ mode: "self", unit: "jour", priceEur: 900, depositHoldEur: 4000 }]);
 });
 
 test("bySlug filtre par slug et renvoie null si absent", async () => {
