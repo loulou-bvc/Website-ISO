@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { bookVianoEvening, fillCustomer, futureDate } from "./helpers";
+import { bookVianoEvening, fillCustomer, futureDate, openBooking } from "./helpers";
 
 test("Viano, soirée 4 h avec champagne : 480 €, acompte 144 €, paiement de démo puis confirmée", async ({ page }, info) => {
   await bookVianoEvening(page, futureDate(info, 10));
@@ -15,7 +15,7 @@ test("Viano, soirée 4 h avec champagne : 480 €, acompte 144 €, paiement de 
 });
 
 test("Cullinan sans chauffeur : demande envoyée, aucun paiement", async ({ page }, info) => {
-  await page.goto("/reserver?vehicule=rolls-royce-cullinan&mode=self");
+  await openBooking(page, "vehicule=rolls-royce-cullinan&mode=self");
   await page.getByLabel("Début").fill(futureDate(info, 12));
   await page.getByLabel("Retour").fill(futureDate(info, 14));
   await page.getByRole("button", { name: "Continuer" }).click();
@@ -45,4 +45,31 @@ test("créneau déjà pris : message clair, le client reste sur le formulaire", 
   await page.getByRole("button", { name: /Payer l'acompte de/ }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ce créneau" })).toContainText("Ce créneau vient d'être réservé");
   await expect(page).toHaveURL(/\/reserver/);
+});
+
+const fakePdf = { name: "permis.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 document factice de démonstration") };
+
+test("G 63 sans chauffeur : documents envoyés, paiement de démo, confirmée", async ({ page }, info) => {
+  await openBooking(page, "vehicule=amg-g63&mode=self");
+  await page.getByLabel("Début").fill(futureDate(info, 20));
+  await page.getByLabel("Retour").fill(futureDate(info, 22));
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await fillCustomer(page);
+  await page.getByLabel("Permis de conduire").setInputFiles(fakePdf);
+  await page.getByLabel("Pièce d'identité").setInputFiles({ ...fakePdf, name: "identite.pdf" });
+  await expect(page.getByTestId("quote-summary")).toContainText("Caution bloquée à la remise des clés");
+  await page.getByRole("button", { name: /Payer l'acompte de/ }).click();
+  await page.getByRole("button", { name: "Payer l'acompte (démo)" }).click();
+  await expect(page.getByTestId("booking-status")).toHaveText("Confirmée");
+});
+
+test("G 63 sans documents : impossible de valider", async ({ page }, info) => {
+  await openBooking(page, "vehicule=amg-g63&mode=self");
+  await page.getByLabel("Début").fill(futureDate(info, 24));
+  await page.getByLabel("Retour").fill(futureDate(info, 26));
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await fillCustomer(page);
+  await page.getByRole("button", { name: /Payer l'acompte de/ }).click();
+  await expect(page).toHaveURL(/\/reserver/);
+  expect(await page.getByLabel("Permis de conduire").evaluate((el: HTMLInputElement) => el.validity.valueMissing)).toBe(true);
 });

@@ -4,6 +4,7 @@ import type { Vehicle, VehicleMode } from "@/lib/vehicles/types";
 import { extraById } from "./catalog";
 import type { Quote } from "./quote";
 import type { BookingInput, Customer } from "./schema";
+import { saveDocument, type DocumentKind, type UploadedDocument } from "@/lib/documents/store";
 
 export type BookingStatus = "demande" | "attente_paiement" | "confirmee" | "annulee" | "expiree";
 
@@ -42,7 +43,13 @@ export type PlanningRow = {
   source: string;
 };
 
-export type NewBooking = { input: BookingInput; customer: Customer; quote: Quote; vehicle: Vehicle };
+export type NewBooking = {
+  input: BookingInput;
+  customer: Customer;
+  quote: Quote;
+  vehicle: Vehicle;
+  documents?: Partial<Record<DocumentKind, UploadedDocument>>;
+};
 
 const HOLD_MINUTES = 30;
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -72,7 +79,7 @@ export async function isAvailable(sql: Sql, vehicleId: string, start: Date, end:
 /** Crée la réservation en une transaction ; la base refuse tout chevauchement (contrainte d'exclusion). */
 export async function createBooking(
   sql: Sql,
-  { input, customer, quote, vehicle }: NewBooking,
+  { input, customer, quote, vehicle, documents = {} }: NewBooking,
   now: Date,
 ): Promise<{ booking: BookingRecord; accessToken: string } | { error: "creneau_pris" }> {
   await expireStaleBookings(sql, now);
@@ -99,6 +106,9 @@ export async function createBooking(
       for (const { id, qty } of chauffeur?.extras ?? []) {
         const extra = extraById(id)!;
         await tx`insert into booking_extras (booking_id, extra_id, qty, price_eur) values (${bookingId}, ${id}, ${qty}, ${extra.priceEur})`;
+      }
+      for (const [kind, doc] of Object.entries(documents) as [DocumentKind, UploadedDocument][]) {
+        await saveDocument(tx, bookingId, kind, doc);
       }
       return ref;
     });

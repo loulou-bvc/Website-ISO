@@ -35,9 +35,14 @@ export async function createBookingAction(_prev: BookingFormState, formData: For
   } catch {
     return { error: "Informations incomplètes." };
   }
+  const documents: Record<string, { type: string; bytes: Uint8Array }> = {};
+  for (const kind of ["permis", "identite"] as const) {
+    const file = formData.get(kind);
+    if (file instanceof File && file.size > 0) documents[kind] = { type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) };
+  }
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
-  const result = await processBookingRequest({ sql, provider: getPaymentProvider(), origin, now: new Date() }, payload);
+  const result = await processBookingRequest({ sql, provider: getPaymentProvider(), origin, now: new Date() }, payload, documents);
   if ("redirectTo" in result) redirect(result.redirectTo);
   return result;
 }

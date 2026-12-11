@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Vehicle, VehicleMode } from "@/lib/vehicles/types";
 import type { Extra, Service } from "@/lib/booking/catalog";
 import { formatRate, modeLabels, rateFor, vehicleModes } from "@/lib/vehicles/format";
 import { createBookingAction, previewQuoteAction, type QuotePreview } from "@/app/reserver/actions";
+import { DocumentUpload } from "./DocumentUpload";
 
 type Step = "details" | "options" | "contact";
 
+const noopSubscribe = () => () => {};
 const eur = (n: number) => `${n.toLocaleString("fr-FR")} €`;
 const field = "w-full rounded-sm border border-white/15 bg-graphite px-4 py-3 text-ivory placeholder:text-mist/60 focus:border-champagne focus:outline-none";
 const labelCls = "mb-2 block text-[11px] uppercase tracking-[0.2em] text-mist";
@@ -23,6 +25,8 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
   const [preview, setPreview] = useState<QuotePreview | null>(null);
   const [state, formAction, pending] = useActionState(createBookingAction, null);
   const stepRef = useRef<HTMLDivElement>(null);
+  // Vrai seulement une fois le formulaire hydraté (avant, une saisie pourrait être effacée par React).
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   const steps: Step[] = mode === "chauffeur" ? ["details", "options", "contact"] : ["details", "contact"];
   const index = steps.indexOf(step);
@@ -63,7 +67,7 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <form action={formAction} className="pb-40">
+    <form action={formAction} className="pb-40" encType="multipart/form-data" data-ready={hydrated}>
       <input type="hidden" name="payload" value={JSON.stringify({ ...input, customer })} />
       <ol className="mb-10 flex gap-2" aria-label="Étapes">
         {steps.map((s, i) => (
@@ -150,6 +154,14 @@ export function BookingForm({ vehicle, services, extras, initialMode }: { vehicl
             </div>
             <label className="block"><span className={labelCls}>E-mail</span><input className={field} type="email" required autoComplete="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} /></label>
             <label className="block"><span className={labelCls}>Téléphone</span><input className={field} type="tel" required autoComplete="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} /></label>
+            {mode === "self" && rateFor(vehicle, "self")?.unit === "jour" ? (
+              <fieldset className="space-y-4">
+                <legend className={labelCls}>Documents du conducteur</legend>
+                <DocumentUpload name="permis" label="Permis de conduire" />
+                <DocumentUpload name="identite" label="Pièce d'identité" />
+                <p className="text-xs text-mist">JPEG, PNG ou PDF, 5 Mo maximum. Visibles uniquement par le loueur.</p>
+              </fieldset>
+            ) : null}
 
             <section data-testid="quote-summary" aria-live="polite" className="rounded-sm border border-white/10 bg-graphite p-6">
               <p className="mb-4 text-[11px] uppercase tracking-[0.3em] text-champagne">Récapitulatif</p>

@@ -4,6 +4,7 @@ import type { PaymentProvider } from "@/lib/payments/types";
 import { quoteBooking } from "./quote";
 import { createBooking } from "./repository";
 import { bookingRequestSchema } from "./schema";
+import { validateDocument, type DocumentKind, type UploadedDocument } from "@/lib/documents/store";
 
 export type ProcessDeps = { sql: Sql; provider: PaymentProvider; origin: string; now: Date };
 export type ProcessResult = { redirectTo: string } | { error: string };
@@ -11,7 +12,13 @@ export type ProcessResult = { redirectTo: string } | { error: string };
 export const SLOT_TAKEN = "Ce créneau vient d'être réservé. Choisissez une autre date ou un autre horaire.";
 
 /** Valide, recalcule le prix côté serveur, enregistre, puis indique où envoyer le client (paiement ou suivi). */
-export async function processBookingRequest({ sql, provider, origin, now }: ProcessDeps, payload: unknown): Promise<ProcessResult> {
+export const DOCUMENTS_REQUIRED = "Ajoutez votre permis de conduire et une pièce d'identité.";
+
+export async function processBookingRequest(
+  { sql, provider, origin, now }: ProcessDeps,
+  payload: unknown,
+  documents: Partial<Record<DocumentKind, UploadedDocument>> = {},
+): Promise<ProcessResult> {
   const parsed = bookingRequestSchema.safeParse(payload);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Informations incomplètes." };
   const { input, customer } = parsed.data;
@@ -22,7 +29,16 @@ export async function processBookingRequest({ sql, provider, origin, now }: Proc
   const quote = quoteBooking(input, vehicle, now);
   if ("refused" in quote) return { error: quote.reason };
 
-  const created = await createBooking(sql, { input, customer, quote, vehicle }, now);
+  // Location sans chauffeur payable en ligne : permis et pièce d'identité exigés avant toute réservation.
+  if (input.mode === "self" && quote.payableOnline) {
+    if (!documents.permis || !documents.identite) return { error: DOCUMENTS_REQUIRED };
+    for (const doc of [documents.permis, documents.identite]) {
+      const problem = validateDocument(doc);
+      if (problem) return { error: problem };
+    }
+  }
+
+  const created = await createBooking(sql, { input, customer, quote, vehicle, documents }, now);
   if ("error" in created) return { error: SLOT_TAKEN };
 
   const { booking, accessToken } = created;

@@ -1,4 +1,10 @@
-import type { Page, TestInfo } from "@playwright/test";
+import { expect, type Page, type TestInfo } from "@playwright/test";
+
+/** Ouvre le formulaire de réservation et attend qu'il soit hydraté avant toute saisie. */
+export async function openBooking(page: Page, query: string) {
+  await page.goto(`/reserver?${query}`);
+  await expect(page.locator('form[data-ready="true"]')).toHaveCount(1);
+}
 
 /** Date à J+n (AAAA-MM-JJ), décalée par projet pour que mobile et ordinateur ne réservent jamais le même créneau. */
 export function futureDate(info: TestInfo, daysAhead: number): string {
@@ -15,7 +21,7 @@ export async function fillCustomer(page: Page) {
 }
 
 export async function bookVianoEvening(page: Page, date: string, time = "21:00") {
-  await page.goto("/reserver?vehicule=viano-vip-lounge&mode=chauffeur");
+  await openBooking(page, "vehicule=viano-vip-lounge&mode=chauffeur");
   await page.getByLabel("Soirée").check();
   await page.getByLabel("Date").fill(date);
   await page.getByLabel("Heure de prise en charge").fill(time);

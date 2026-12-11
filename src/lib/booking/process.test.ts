@@ -50,3 +50,24 @@ test("véhicule inconnu ou données invalides", async () => {
     expect("error" in (await processBookingRequest(deps(sql), { ...viano, customer: { ...customer, email: "x" } }))).toBe(true);
   });
 });
+
+const PDF = { type: "application/pdf", bytes: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]) };
+const g63 = { vehicleSlug: "amg-g63", mode: "self", startDate: "2027-03-12", endDate: "2027-03-14", customer };
+
+test("location sans chauffeur payable : permis et pièce d'identité obligatoires", async () => {
+  await withTestDb(async (sql) => {
+    expect(await processBookingRequest(deps(sql), g63)).toEqual({ error: "Ajoutez votre permis de conduire et une pièce d'identité." });
+    const res = await processBookingRequest(deps(sql), g63, { permis: PDF, identite: PDF });
+    expect("redirectTo" in res).toBe(true);
+    const docs = await sql`select kind from documents order by kind`;
+    expect(docs.map((d) => d.kind)).toEqual(["identite", "permis"]);
+  });
+});
+
+test("document invalide : aucune réservation créée", async () => {
+  await withTestDb(async (sql) => {
+    const res = await processBookingRequest(deps(sql), g63, { permis: { type: "image/gif", bytes: new Uint8Array([1]) }, identite: PDF });
+    expect("error" in res).toBe(true);
+    expect((await sql`select count(*)::int as n from bookings`)[0].n).toBe(0);
+  });
+});
