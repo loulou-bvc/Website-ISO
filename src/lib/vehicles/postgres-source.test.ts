@@ -25,3 +25,17 @@ test("les migrations sont rejouables sans erreur", async () => {
     expect(n).toBe(7);
   });
 });
+
+test("la table des migrations est protégée par RLS (exposée sinon par l'API Supabase)", async () => {
+  await withTestDb(async (sql) => {
+    const [{ relrowsecurity }] = await sql`select relrowsecurity from pg_class where relname = 'schema_migrations'`;
+    expect(relrowsecurity).toBe(true);
+  });
+});
+
+test("supprimer une réservation payée est interdit (traçabilité des paiements)", async () => {
+  await withTestDb(async (sql) => {
+    const [{ confdeltype }] = await sql`select confdeltype from pg_constraint where conrelid = 'payments'::regclass and contype = 'f'`;
+    expect(confdeltype).toBe("r");
+  });
+});

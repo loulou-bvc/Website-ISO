@@ -6,7 +6,19 @@ const ROOT = join(process.cwd(), "supabase");
 
 /** Applique chaque migration une seule fois (table schema_migrations), puis le seed (idempotent). */
 export async function migrate(sql: Sql, { seed = true }: { seed?: boolean } = {}): Promise<string[]> {
+  // Verrou : deux déploiements simultanés ne migrent jamais en même temps.
+  await sql`select pg_advisory_lock(726354)`;
+  try {
+    return await run(sql, seed);
+  } finally {
+    await sql`select pg_advisory_unlock(726354)`;
+  }
+}
+
+async function run(sql: Sql, seed: boolean): Promise<string[]> {
   await sql`create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())`;
+  // Sur Supabase, toute table de public est exposée par l'API : RLS sans politique = aucun accès public.
+  await sql`alter table schema_migrations enable row level security`;
   const done = new Set((await sql<{ name: string }[]>`select name from schema_migrations`).map((r) => r.name));
   const files = readdirSync(join(ROOT, "migrations")).filter((f) => f.endsWith(".sql")).sort();
   const applied: string[] = [];

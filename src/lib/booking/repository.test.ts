@@ -56,9 +56,9 @@ test("deux réservations simultanées du même créneau : une seule réussit", a
 test("une réservation non payée expire après 30 minutes et libère le créneau", async () => {
   await withTestDb(async (sql) => {
     await create(sql, viano("2027-03-12T21:00"));
-    expect(await isAvailable(sql, vehicle("viano-vip-lounge").id, new Date("2027-03-12T21:00:00Z"), new Date("2027-03-12T22:00:00Z"))).toBe(false);
     await expireStaleBookings(sql, new Date(NOW.getTime() + 31 * 60_000));
-    expect(await isAvailable(sql, vehicle("viano-vip-lounge").id, new Date("2027-03-12T21:00:00Z"), new Date("2027-03-12T22:00:00Z"))).toBe(true);
+    const [{ status }] = await sql`select status from bookings`;
+    expect(status).toBe("expiree");
     const later = await createBooking(sql, viano("2027-03-12T21:00"), new Date(NOW.getTime() + 31 * 60_000));
     expect("booking" in later).toBe(true);
   });
@@ -80,5 +80,36 @@ test("le planning liste les réservations de la période avec véhicule et clien
     const rows = await listBookingsBetween(sql, new Date("2027-03-10T00:00:00Z"), new Date("2027-03-20T00:00:00Z"));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ vehicleName: "Viano VIP Lounge", customerName: "Inès Martin", status: "attente_paiement", totalEur: 480 });
+  });
+});
+
+test("un autre visiteur avec le même e-mail ne modifie pas les coordonnées d'une réservation existante", async () => {
+  await withTestDb(async (sql) => {
+    const first = await create(sql, viano("2027-03-12T21:00"));
+    if ("error" in first) throw new Error(first.error);
+    const intrus = { ...viano("2027-03-20T21:00"), customer: { firstName: "Faux", lastName: "Nom", email: "INES@example.com", phone: "0700000000" } };
+    expect("booking" in (await create(sql, intrus))).toBe(true);
+    const found = await findBookingByReference(sql, first.booking.reference);
+    expect(found?.customer).toEqual(customer);
+    const [row] = await listBookingsBetween(sql, new Date("2027-03-12T00:00:00Z"), new Date("2027-03-13T12:00:00Z"));
+    expect(row.customerPhone).toBe("0612345678");
+  });
+});
+
+test("une demande sur devis laisse le créneau réservable", async () => {
+  await withTestDb(async (sql) => {
+    await create(sql, prepare({ vehicleSlug: "rolls-royce-cullinan", mode: "self", startDate: "2027-03-12", endDate: "2027-03-14" }));
+    const sameDates = prepare({ vehicleSlug: "rolls-royce-cullinan", mode: "chauffeur", serviceId: "soiree", start: "2027-03-13T21:00", hours: 4, pickup: "Paris 16e", dropoff: "Paris 8e", passengers: 4, extras: [] });
+    expect("booking" in (await create(sql, sameDates))).toBe(true);
+  });
+});
+
+test("isAvailable ignore les réservations non payées depuis plus de 30 minutes", async () => {
+  await withTestDb(async (sql) => {
+    await create(sql, viano("2027-03-12T21:00"));
+    const id = vehicle("viano-vip-lounge").id;
+    const start = new Date("2027-03-12T21:00:00Z"), end = new Date("2027-03-12T22:00:00Z");
+    expect(await isAvailable(sql, id, start, end, NOW)).toBe(false);
+    expect(await isAvailable(sql, id, start, end, new Date(NOW.getTime() + 31 * 60_000))).toBe(true);
   });
 });

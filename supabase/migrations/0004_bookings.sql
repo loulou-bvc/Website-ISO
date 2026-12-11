@@ -14,6 +14,11 @@ create table if not exists bookings (
   access_token_hash text not null,
   vehicle_id uuid not null references vehicles (id),
   customer_id uuid not null references customers (id),
+  -- Coordonnées figées au moment de la réservation : un autre visiteur utilisant le même e-mail ne peut pas les modifier.
+  contact_first_name text not null,
+  contact_last_name text not null,
+  contact_email text not null,
+  contact_phone text not null,
   mode text not null check (mode in ('chauffeur', 'self')),
   service_id text,
   period tstzrange not null check (not isempty(period)),
@@ -43,7 +48,7 @@ create table if not exists booking_extras (
 
 create table if not exists payments (
   id uuid primary key default gen_random_uuid(),
-  booking_id uuid not null references bookings (id) on delete cascade,
+  booking_id uuid not null references bookings (id) on delete restrict,
   kind text not null check (kind in ('acompte', 'solde')),
   provider text not null check (provider in ('demo', 'stripe')),
   provider_ref text not null,

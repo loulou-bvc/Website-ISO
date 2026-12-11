@@ -57,11 +57,13 @@ export async function expireStaleBookings(sql: Sql, now: Date): Promise<number> 
   return rows.length;
 }
 
-export async function isAvailable(sql: Sql, vehicleId: string, start: Date, end: Date): Promise<boolean> {
+export async function isAvailable(sql: Sql, vehicleId: string, start: Date, end: Date, now: Date = new Date()): Promise<boolean> {
+  const cutoff = new Date(now.getTime() - HOLD_MINUTES * 60_000);
   const [{ taken }] = await sql`
     select exists (
       select 1 from bookings
-      where vehicle_id = ${vehicleId} and status in ('attente_paiement', 'confirmee')
+      where vehicle_id = ${vehicleId}
+        and (status = 'confirmee' or (status = 'attente_paiement' and created_at >= ${cutoff}))
         and period && tstzrange(${start}, ${end}, '[)')
     ) as taken`;
   return !taken;
@@ -82,13 +84,15 @@ export async function createBooking(
       const [{ id: customerId }] = await tx`
         insert into customers (first_name, last_name, email, phone)
         values (${customer.firstName}, ${customer.lastName}, ${customer.email}, ${customer.phone})
-        on conflict (lower(email)) do update set first_name = excluded.first_name, last_name = excluded.last_name, phone = excluded.phone
+        on conflict (lower(email)) do update set email = customers.email
         returning id`;
       const ref = newReference();
       const [{ id: bookingId }] = await tx`
-        insert into bookings (reference, access_token_hash, vehicle_id, customer_id, mode, service_id, period, status,
+        insert into bookings (reference, access_token_hash, vehicle_id, customer_id,
+          contact_first_name, contact_last_name, contact_email, contact_phone, mode, service_id, period, status,
           pickup, dropoff, passengers, total_eur, deposit_eur, deposit_hold_eur, created_at, updated_at)
-        values (${ref}, ${hashToken(accessToken)}, ${vehicle.id}, ${customerId}, ${input.mode}, ${chauffeur?.serviceId ?? null},
+        values (${ref}, ${hashToken(accessToken)}, ${vehicle.id}, ${customerId},
+          ${customer.firstName}, ${customer.lastName}, ${customer.email}, ${customer.phone}, ${input.mode}, ${chauffeur?.serviceId ?? null},
           tstzrange(${quote.start}, ${quote.end}, '[)'), ${status}, ${chauffeur?.pickup ?? null}, ${chauffeur?.dropoff ?? null},
           ${chauffeur?.passengers ?? null}, ${quote.totalEur}, ${quote.depositEur}, ${quote.depositHoldEur}, ${now}, ${now})
         returning id`;
@@ -117,10 +121,11 @@ export async function findBookingByReference(sql: Sql, reference: string): Promi
   const [r] = await sql<BookingRow[]>`
     select b.id, b.reference, b.access_token_hash, b.vehicle_id, v.slug as vehicle_slug, v.brand || ' ' || v.name as vehicle_name,
       b.mode, b.service_id, lower(b.period) as start_at, upper(b.period) as end_at, b.status, b.pickup, b.dropoff, b.passengers,
-      b.total_eur, b.deposit_eur, b.deposit_hold_eur, c.first_name, c.last_name, c.email, c.phone,
+      b.total_eur, b.deposit_eur, b.deposit_hold_eur, b.contact_first_name as first_name, b.contact_last_name as last_name,
+      b.contact_email as email, b.contact_phone as phone,
       coalesce((select json_agg(json_build_object('id', e.extra_id, 'qty', e.qty, 'priceEur', e.price_eur) order by e.extra_id)
         from booking_extras e where e.booking_id = b.id), '[]') as extras
-    from bookings b join vehicles v on v.id = b.vehicle_id join customers c on c.id = b.customer_id
+    from bookings b join vehicles v on v.id = b.vehicle_id
     where b.reference = ${reference}`;
   if (!r) return null;
   return {
@@ -134,9 +139,9 @@ export async function findBookingByReference(sql: Sql, reference: string): Promi
 
 export async function listBookingsBetween(sql: Sql, from: Date, to: Date): Promise<PlanningRow[]> {
   const rows = await sql`
-    select b.reference, v.slug as vehicle_slug, v.name as vehicle_name, c.first_name || ' ' || c.last_name as customer_name,
-      c.phone as customer_phone, b.mode, lower(b.period) as start_at, upper(b.period) as end_at, b.status, b.total_eur, b.source
-    from bookings b join vehicles v on v.id = b.vehicle_id join customers c on c.id = b.customer_id
+    select b.reference, v.slug as vehicle_slug, v.name as vehicle_name, b.contact_first_name || ' ' || b.contact_last_name as customer_name,
+      b.contact_phone as customer_phone, b.mode, lower(b.period) as start_at, upper(b.period) as end_at, b.status, b.total_eur, b.source
+    from bookings b join vehicles v on v.id = b.vehicle_id
     where b.period && tstzrange(${from}, ${to}, '[)') and b.status <> 'expiree'
     order by v.sort_order, lower(b.period)`;
   return rows.map((r) => ({

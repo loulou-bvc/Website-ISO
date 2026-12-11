@@ -82,3 +82,14 @@ test("heure de Paris, y compris au passage à l'heure d'été", () => {
   expect(parisDateTime("2027-07-15", "10:00").toISOString()).toBe("2027-07-15T08:00:00.000Z");
   expect(parisDateTime("2027-03-28", "12:00").toISOString()).toBe("2027-03-28T10:00:00.000Z");
 });
+
+test("30 jours sans chauffeur acceptés même à travers le changement d'heure, 31 refusés", () => {
+  const maybach = bySlug("maybach-classe-s");
+  const q = ok(quoteBooking(selfDays("maybach-classe-s", "2027-10-10", "2027-11-09"), maybach, NOW));
+  expect(q.totalEur).toBe(30 * 1400);
+  expect(refusal(quoteBooking(selfDays("maybach-classe-s", "2027-10-10", "2027-11-10"), maybach, NOW))).toMatch(/30 jours/);
+});
+
+test("heure inexistante (passage à l'heure d'été) décalée d'une heure", () => {
+  expect(parisDateTime("2027-03-28", "02:30").toISOString()).toBe("2027-03-28T01:30:00.000Z");
+});
