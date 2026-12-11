@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Sql } from "postgres";
+import { getSql } from "@/lib/db/client";
 import { FLEET } from "@/data/fleet";
 import type { Vehicle, VehicleSource } from "./types";
 
@@ -65,11 +67,27 @@ export function createSupabaseSource(client: SupabaseClient): VehicleSource {
   };
 }
 
-type SupabaseEnv = { url?: string; anonKey?: string };
+export function createPostgresSource(sql: Sql): VehicleSource {
+  const cols = sql.unsafe(COLUMNS);
+  return {
+    async list() {
+      const rows = await sql<VehicleRow[]>`select ${cols} from vehicles where status = 'active' order by sort_order`;
+      return rows.map(mapVehicleRow);
+    },
+    async bySlug(slug) {
+      const [row] = await sql<VehicleRow[]>`select ${cols} from vehicles where slug = ${slug} and status = 'active'`;
+      return row ? mapVehicleRow(row) : null;
+    },
+  };
+}
 
+type SupabaseEnv = { url?: string; anonKey?: string; sql?: Sql | null };
+
+/** Priorité : Postgres (DATABASE_URL), puis Supabase (clés publiques), puis la flotte locale. */
 export function getVehicleSource(
-  env: SupabaseEnv = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY },
+  env: SupabaseEnv = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, sql: getSql() },
 ): VehicleSource {
+  if (env.sql) return createPostgresSource(env.sql);
   if (env.url && env.anonKey) {
     return createSupabaseSource(createClient(env.url, env.anonKey, { auth: { persistSession: false } }));
   }

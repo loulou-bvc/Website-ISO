@@ -2,7 +2,7 @@ import { buildSeedSql } from "./seed-sql";
 import type { Vehicle } from "./types";
 
 const base: Vehicle = {
-  id: "x", slug: "a", name: "A", brand: "B", category: "suv", modes: ["self"], seats: 5,
+  id: "74f980ba-a01f-4f6e-afc0-ed7d2c7821f3", slug: "a", name: "A", brand: "B", category: "suv", modes: ["self"], seats: 5,
   priceFromEur: 900, priceUnit: "jour", tagline: "L'intérieur parle", specs: [{ label: "Places", value: "5" }],
   photos: ["/p.webp"], modelUrl: null, sequenceFrames: null, hotspots: [],
 };
@@ -10,7 +10,19 @@ const base: Vehicle = {
 test("une ligne insert par véhicule, avec ordre de tri", () => {
   const sql = buildSeedSql([base, { ...base, slug: "b" }]);
   expect(sql.match(/insert into vehicles/g)).toHaveLength(2);
-  expect(sql).toMatch(/, 2\);$/m);
+  expect(sql).toMatch(/, 2\) on conflict/m);
+});
+test("upsert par slug, jamais de suppression (les réservations référencent les véhicules)", () => {
+  const sql = buildSeedSql([base]);
+  expect(sql).toContain("on conflict (slug) do update set");
+  expect(sql).not.toMatch(/delete from vehicles/);
+  expect(sql).toContain("'74f980ba-a01f-4f6e-afc0-ed7d2c7821f3'");
+});
+test("chaque véhicule de la flotte a un UUID fixe et unique", async () => {
+  const { FLEET } = await import("@/data/fleet");
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  expect(FLEET.every((v) => uuid.test(v.id))).toBe(true);
+  expect(new Set(FLEET.map((v) => v.id)).size).toBe(FLEET.length);
 });
 test("échappe les apostrophes", () => {
   expect(buildSeedSql([base])).toContain("'L''intérieur parle'");

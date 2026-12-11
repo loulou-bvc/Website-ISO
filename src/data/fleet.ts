@@ -9,7 +9,7 @@ const photos = (slug: string) => [1, 2, 3, 4].map((n) => `/vehicles/${slug}/${n}
 
 export const FLEET: Vehicle[] = [
   {
-    id: "viano-vip-lounge",
+    id: "74f980ba-a01f-4f6e-afc0-ed7d2c7821f3",
     slug: "viano-vip-lounge",
     name: "Viano VIP Lounge",
     brand: "Mercedes-Benz",
@@ -35,7 +35,7 @@ export const FLEET: Vehicle[] = [
     ],
   },
   {
-    id: "maybach-classe-s",
+    id: "ebbfbef8-9b5d-46e6-8582-6a070e5dc928",
     slug: "maybach-classe-s",
     name: "Classe S",
     brand: "Mercedes-Maybach",
@@ -60,7 +60,7 @@ export const FLEET: Vehicle[] = [
     ],
   },
   {
-    id: "rolls-royce-cullinan",
+    id: "26529290-af81-4d55-8474-b3c300dbe123",
     slug: "rolls-royce-cullinan",
     name: "Cullinan",
     brand: "Rolls-Royce",
@@ -82,7 +82,7 @@ export const FLEET: Vehicle[] = [
     hotspots: [],
   },
   {
-    id: "classe-v-exclusive",
+    id: "f7f73ae5-4149-4118-97b3-238ce93cec03",
     slug: "classe-v-exclusive",
     name: "Classe V Exclusive",
     brand: "Mercedes-Benz",
@@ -104,7 +104,7 @@ export const FLEET: Vehicle[] = [
     hotspots: [],
   },
   {
-    id: "bentley-continental-gt",
+    id: "73bfed5a-459e-4368-bbe0-c35641e40167",
     slug: "bentley-continental-gt",
     name: "Continental GT",
     brand: "Bentley",
@@ -126,7 +126,7 @@ export const FLEET: Vehicle[] = [
     hotspots: [],
   },
   {
-    id: "amg-g63",
+    id: "d6468fd2-4a7d-4213-8b80-5dde3d7e1026",
     slug: "amg-g63",
     name: "G 63",
     brand: "Mercedes-AMG",
@@ -148,7 +148,7 @@ export const FLEET: Vehicle[] = [
     hotspots: [],
   },
   {
-    id: "lamborghini-urus",
+    id: "22e5948a-0a11-4da3-80e1-30f337524ae1",
     slug: "lamborghini-urus",
     name: "Urus",
     brand: "Lamborghini",

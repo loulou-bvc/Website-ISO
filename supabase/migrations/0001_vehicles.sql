@@ -20,8 +20,14 @@ create table if not exists vehicles (
 
 alter table vehicles enable row level security;
 
+drop policy if exists "vehicules actifs lisibles par tous" on vehicles;
 create policy "vehicules actifs lisibles par tous" on vehicles
   for select using (status = 'active');
 
 -- Les rôles API de Supabase doivent pouvoir lire la table (droits par défaut resserrés sur les projets récents).
-grant select on vehicles to anon, authenticated;
+do $$
+begin
+  if exists (select from pg_roles where rolname = 'anon') then
+    grant select on vehicles to anon, authenticated;
+  end if;
+end $$;
