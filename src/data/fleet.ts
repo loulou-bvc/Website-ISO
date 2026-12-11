@@ -2,6 +2,7 @@ import type { Vehicle } from "../lib/vehicles/types";
 
 // Flotte de démonstration. Prix fictifs, caractéristiques indicatives.
 // Source unique : supabase/seed.sql est généré depuis ce fichier (npm run seed:gen).
+// Points d'intérêt : repère du modèle normalisé (centré, sol à y = 0, longueur selon z, avant vers -z, environ 4,5 m).
 const PLACEHOLDER_MODEL = "/models/placeholder-car.glb";
 
 const photos = (slug: string) => [1, 2, 3, 4].map((n) => `/vehicles/${slug}/${n}.webp`);
@@ -28,9 +29,9 @@ export const FLEET: Vehicle[] = [
     modelUrl: PLACEHOLDER_MODEL,
     sequenceFrames: null,
     hotspots: [
-      { id: "salon", label: "Salon arrière", description: "Sièges cuir en vis-à-vis, table centrale escamotable.", position: [-0.6, 0.9, 0] },
-      { id: "lumiere", label: "Éclairage d'ambiance", description: "Ciel étoilé et LED aux couleurs de votre soirée.", position: [0, 1.25, 0] },
-      { id: "vitres", label: "Vitres teintées", description: "Discrétion totale pour vos passagers.", position: [0.4, 0.95, 0.9] },
+      { id: "salon", label: "Salon arrière", description: "Sièges cuir en vis-à-vis, table centrale escamotable.", position: [0, 0.95, 0.5] },
+      { id: "lumiere", label: "Éclairage d'ambiance", description: "Ciel étoilé et LED aux couleurs de votre soirée.", position: [0, 1.28, 0.2] },
+      { id: "vitres", label: "Vitres teintées", description: "Discrétion totale pour vos passagers.", position: [1.05, 0.9, -0.2] },
     ],
   },
   {
@@ -54,8 +55,8 @@ export const FLEET: Vehicle[] = [
     modelUrl: PLACEHOLDER_MODEL,
     sequenceFrames: null,
     hotspots: [
-      { id: "arriere", label: "Sièges Executive", description: "Inclinaison jusqu'à 43°, repose-mollets et massage.", position: [-0.5, 0.85, 0] },
-      { id: "calandre", label: "Calandre", description: "Signature chromée verticale.", position: [2.1, 0.6, 0] },
+      { id: "arriere", label: "Sièges Executive", description: "Inclinaison jusqu'à 43°, repose-mollets et massage.", position: [0, 0.9, 0.6] },
+      { id: "calandre", label: "Calandre", description: "Signature chromée verticale.", position: [0, 0.55, -2.2] },
     ],
   },
   {

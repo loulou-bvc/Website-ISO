@@ -1,0 +1,26 @@
+"use client";
+
+import Image from "next/image";
+import dynamic from "next/dynamic";
+import type { Vehicle } from "@/lib/vehicles/types";
+import { useDeviceCapabilities } from "@/lib/device/use-device-capabilities";
+import { shouldUse3D } from "@/lib/device/should-use-3d";
+import { ImageFallback } from "./ImageFallback";
+
+function Poster({ vehicle }: { vehicle: Vehicle }) {
+  return (
+    <div data-testid="viewer-poster" className="absolute inset-0">
+      <Image src={vehicle.photos[0]} alt={`${vehicle.brand} ${vehicle.name}`} fill priority sizes="100vw" className="object-cover" />
+    </div>
+  );
+}
+
+const VehicleCanvas = dynamic(() => import("./VehicleCanvas").then((m) => m.VehicleCanvas), { ssr: false });
+
+export function VehicleViewer({ vehicle }: { vehicle: Vehicle }) {
+  const caps = useDeviceCapabilities();
+  const poster = <Poster vehicle={vehicle} />;
+  if (caps === null) return <div className="relative h-full w-full">{poster}</div>;
+  if (vehicle.modelUrl && shouldUse3D(caps)) return <VehicleCanvas vehicle={vehicle} poster={poster} />;
+  return <ImageFallback vehicle={vehicle} />;
+}
