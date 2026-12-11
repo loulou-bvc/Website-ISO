@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import type { Vehicle } from "@/lib/vehicles/types";
+import { VehiclePhotoPlaceholder } from "./VehiclePhotoPlaceholder";
 
 const frameSrc = (slug: string, i: number) => `/sequences/${slug}/${String(i + 1).padStart(4, "0")}.webp`;
 
@@ -11,7 +12,15 @@ export function ImageFallback({ vehicle }: { vehicle: Vehicle }) {
   const [index, setIndex] = useState(0);
   const start = useRef<{ x: number; index: number } | null>(null);
   const count = frames ?? vehicle.photos.length;
-  const src = frames ? frameSrc(vehicle.slug, index) : vehicle.photos[index];
+  const src = frames ? frameSrc(vehicle.slug, index) : vehicle.photos[index] ?? vehicle.photos[0];
+
+  if (!src) {
+    return (
+      <div data-testid="viewer-fallback" className="relative h-full w-full">
+        <VehiclePhotoPlaceholder />
+      </div>
+    );
+  }
 
   const onPointerDown = (e: React.PointerEvent) => {
     start.current = { x: e.clientX, index };

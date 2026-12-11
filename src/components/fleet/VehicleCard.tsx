@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { VehiclePhotoPlaceholder } from "@/components/vehicle/VehiclePhotoPlaceholder";
 import type { Vehicle } from "@/lib/vehicles/types";
 import { formatPriceFrom, modeLabels } from "@/lib/vehicles/format";
 
 export function VehicleCard({ vehicle, priority = false }: { vehicle: Vehicle; priority?: boolean }) {
+  const photo = vehicle.photos[0];
   return (
     <Link
       href={`/flotte/${vehicle.slug}`}
@@ -11,14 +13,16 @@ export function VehicleCard({ vehicle, priority = false }: { vehicle: Vehicle; p
       className="group relative block overflow-hidden rounded-sm border border-white/5 bg-graphite transition-colors duration-500 hover:border-champagne/40"
     >
       <div className="relative aspect-[16/10] overflow-hidden">
-        <Image
-          src={vehicle.photos[0]}
-          alt={`${vehicle.brand} ${vehicle.name}`}
-          fill
-          priority={priority}
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
-        />
+        {photo ? (
+          <Image
+            src={photo}
+            alt={`${vehicle.brand} ${vehicle.name}`}
+            fill
+            priority={priority}
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
+          />
+        ) : <VehiclePhotoPlaceholder />}
         <div className="absolute inset-0 bg-gradient-to-t from-graphite via-transparent to-transparent" />
       </div>
       <div className="space-y-3 p-6">

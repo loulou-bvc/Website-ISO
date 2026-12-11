@@ -6,12 +6,16 @@ import type { Vehicle } from "@/lib/vehicles/types";
 import { useDeviceCapabilities } from "@/lib/device/use-device-capabilities";
 import { shouldUse3D } from "@/lib/device/should-use-3d";
 import { ImageFallback } from "./ImageFallback";
+import { VehiclePhotoPlaceholder } from "./VehiclePhotoPlaceholder";
 import { ViewerErrorBoundary } from "./ViewerErrorBoundary";
 
 function Poster({ vehicle }: { vehicle: Vehicle }) {
+  const photo = vehicle.photos[0];
   return (
     <div data-testid="viewer-poster" className="absolute inset-0">
-      <Image src={vehicle.photos[0]} alt={`${vehicle.brand} ${vehicle.name}`} fill priority sizes="100vw" className="object-cover" />
+      {photo ? (
+        <Image src={photo} alt={`${vehicle.brand} ${vehicle.name}`} fill priority sizes="100vw" className="object-cover" />
+      ) : <VehiclePhotoPlaceholder />}
     </div>
   );
 }
