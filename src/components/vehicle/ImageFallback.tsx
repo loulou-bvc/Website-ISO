@@ -40,15 +40,18 @@ export function ImageFallback({ vehicle }: { vehicle: Vehicle }) {
     >
       <Image src={src} alt={`${vehicle.brand} ${vehicle.name}`} fill priority sizes="100vw" className="object-cover" draggable={false} />
       {!frames && count > 1 ? (
-        <div className="absolute inset-x-0 bottom-6 flex justify-center gap-2">
+        <div className="absolute inset-x-0 bottom-28 z-30 flex justify-center gap-1">
           {vehicle.photos.map((p, i) => (
             <button
               key={p}
               type="button"
               aria-label={`Photo ${i + 1}`}
+              aria-pressed={i === index}
               onClick={() => setIndex(i)}
-              className={`h-1.5 rounded-full transition-all ${i === index ? "w-8 bg-champagne" : "w-3 bg-white/30"}`}
-            />
+              className="flex h-11 items-center px-1.5"
+            >
+              <span className={`block h-1.5 rounded-full transition-all ${i === index ? "w-8 bg-champagne" : "w-3 bg-white/30"}`} />
+            </button>
           ))}
         </div>
       ) : null}

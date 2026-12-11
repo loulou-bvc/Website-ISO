@@ -5,7 +5,8 @@ export type DeviceCapabilities = {
   saveData?: boolean;
 };
 
+// La réduction des animations ne coupe pas la 3D : elle supprime seulement la rotation automatique (voir VehicleCanvas).
 export function shouldUse3D(c: DeviceCapabilities): boolean {
-  if (!c.webgl || c.reducedMotion || c.saveData) return false;
+  if (!c.webgl || c.saveData) return false;
   return c.deviceMemory === undefined || c.deviceMemory >= 4;
 }

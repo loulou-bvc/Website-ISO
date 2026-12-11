@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { DeviceCapabilities } from "./should-use-3d";
 
 type NavigatorExtras = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
@@ -8,22 +8,32 @@ type NavigatorExtras = Navigator & { deviceMemory?: number; connection?: { saveD
 function detectWebGL(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return Boolean(gl);
   } catch {
     return false;
   }
 }
 
-export function useDeviceCapabilities(): DeviceCapabilities | null {
-  const [caps, setCaps] = useState<DeviceCapabilities | null>(null);
-  useEffect(() => {
+let cached: DeviceCapabilities | null = null;
+
+function getSnapshot(): DeviceCapabilities {
+  if (!cached) {
     const nav = navigator as NavigatorExtras;
-    setCaps({
+    cached = {
       webgl: detectWebGL(),
       reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       deviceMemory: nav.deviceMemory,
       saveData: nav.connection?.saveData,
-    });
-  }, []);
-  return caps;
+    };
+  }
+  return cached;
+}
+
+const subscribe = () => () => {};
+
+/** null côté serveur et au premier rendu d'hydratation, puis les capacités réelles de l'appareil. */
+export function useDeviceCapabilities(): DeviceCapabilities | null {
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }

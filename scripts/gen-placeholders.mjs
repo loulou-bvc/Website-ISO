@@ -39,5 +39,7 @@ for (const [slug, brand, name] of fleet) {
     await sharp(Buffer.from(svg(1600, 1000, brand, name, views[i], (i - 1.5) * 8))).webp({ quality: 82 }).toFile(`public/vehicles/${slug}/${i + 1}.webp`);
   }
 }
-await sharp(Buffer.from(svg(1920, 1080, "Location de prestige", "NOCTIS", "Paris, de jour comme de nuit", 0))).webp({ quality: 82 }).toFile("public/hero/poster.webp");
+// Affiche d'accueil sans texte : le titre de la page s'affiche par-dessus.
+const heroSvg = svg(1920, 1080, "", "", "", 6).replace(/<text[\s\S]*?<\/text>/g, "");
+await sharp(Buffer.from(heroSvg)).webp({ quality: 82 }).toFile("public/hero/poster.webp");
 console.log("visuels provisoires générés");

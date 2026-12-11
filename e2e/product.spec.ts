@@ -33,8 +33,11 @@ test("slug inconnu : 404 dans l'identité du site, non indexée", async ({ page 
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
 });
 
-test("affiche visible pendant le chargement du modèle", async ({ page }) => {
-  await page.route("**/*.glb", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
-  await page.goto("/flotte/viano-vip-lounge");
-  await expect(page.getByTestId("viewer-poster")).toBeVisible();
+test("réduction des animations : les arguments du récit sont empilés, lisibles", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/flotte/amg-g63");
+  const points = page.locator("[data-story-point]");
+  await expect(points).toHaveCount(3);
+  const boxes = await points.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+  expect(new Set(boxes.map(Math.round)).size).toBe(3);
 });

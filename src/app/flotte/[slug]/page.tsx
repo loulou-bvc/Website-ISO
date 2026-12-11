@@ -44,7 +44,7 @@ export default async function VehiclePage({ params }: PageProps<"/flotte/[slug]"
       <KeySpecs vehicle={vehicle} />
       <div className="h-24" />
       <BookingBar vehicle={vehicle} />
-      <WhatsAppButton text={`Bonjour, je suis intéressé par le/la ${vehicle.brand} ${vehicle.name}.`} />
+      <WhatsAppButton aboveBar text={`Bonjour, je suis intéressé par le/la ${vehicle.brand} ${vehicle.name}.`} />
     </>
   );
 }

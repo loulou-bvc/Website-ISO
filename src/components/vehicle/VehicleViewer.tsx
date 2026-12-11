@@ -15,12 +15,25 @@ function Poster({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
-const VehicleCanvas = dynamic(() => import("./VehicleCanvas").then((m) => m.VehicleCanvas), { ssr: false });
+// Pendant le téléchargement du module 3D, l'affiche reste en place (pas d'écran noir).
+const VehicleCanvas = dynamic(() => import("./VehicleCanvas").then((m) => m.VehicleCanvas), {
+  ssr: false,
+  loading: () => null,
+});
 
 export function VehicleViewer({ vehicle }: { vehicle: Vehicle }) {
   const caps = useDeviceCapabilities();
   const poster = <Poster vehicle={vehicle} />;
   if (caps === null) return <div className="relative h-full w-full">{poster}</div>;
-  if (vehicle.modelUrl && shouldUse3D(caps)) return <VehicleCanvas vehicle={vehicle} poster={poster} />;
+  if (vehicle.modelUrl && shouldUse3D(caps)) {
+    return (
+      <div className="relative h-full w-full">
+        <div className="absolute inset-0">{poster}</div>
+        <div className="absolute inset-0">
+          <VehicleCanvas vehicle={vehicle} poster={poster} reducedMotion={caps.reducedMotion} />
+        </div>
+      </div>
+    );
+  }
   return <ImageFallback vehicle={vehicle} />;
 }
